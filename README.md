@@ -4,7 +4,7 @@ A browser archery game inspired by the Mahabharata, with local duels, AI battles
 
 ## Play
 
-Open index.html in a modern browser. The game and its artwork are contained in that file. Landscape gives the battlefield more space.
+Open index.html in a modern browser. The game and its artwork are contained in that file. Starting a match requests fullscreen on supported browsers. The corner-expand icon beside zoom also enters or exits fullscreen. Landscape gives the battlefield more space.
 
 ## Online rooms
 
@@ -33,8 +33,9 @@ The tests use Node.js with no package installation:
 node audit/regression-tests.cjs
 node audit/p2p-tests.cjs
 node audit/short-room-tests.cjs
+node audit/fullscreen-tests.cjs
 ~~~
 
-Current result: 53 game, 25 P2P transport and 18 automatic-room assertions pass (96 total). The room tests use a mocked signaling registry and data connections. Public signaling registration was separately verified; complete device-to-device WebRTC and live visual rendering remain unverified.
+Current result: 56 game, 25 P2P transport, 18 automatic-room and 8 fullscreen assertions pass (107 total). The room tests use a mocked signaling registry and data connections. Public signaling registration was separately verified; complete device-to-device WebRTC and live visual rendering remain unverified.
 
 See P2P_FIX_REPORT.md for connection details and verification limits.

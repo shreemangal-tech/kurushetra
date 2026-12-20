@@ -1259,6 +1259,32 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
 .room-code-input {width:100%;height:64px;text-align:center;font:600 26px 'Segoe UI',sans-serif;letter-spacing:8px;text-transform:uppercase;background:#0c1416;color:#f3d7a5;border:1px solid #d5b77d55;border-radius:8px;padding:10px;margin-bottom:12px;user-select:text;-webkit-user-select:text;}
 .room-internet-note {font-size:10px;text-align:center;margin:12px 0 0;color:#a99f8d;}
 .copy-only-field {position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+
+/* Mobile game presentation fills the screen; compact landscape controls leave room for the arena. */
+#game-shell:fullscreen {width:100vw;height:100dvh;}
+#game-shell:-webkit-full-screen {width:100%;height:100%;}
+.fullscreen-menu-btn {display:block;min-height:44px;margin-top:10px;background:#dab57810;}
+.fullscreen-feedback {font-size:11px;line-height:1.6;color:#d8c7a9;margin-top:8px;text-align:center;}
+#trigger-hint {top:auto!important;left:auto;right:max(12px,env(safe-area-inset-right));bottom:84px;transform:none;}
+@media(max-width:650px){#trigger-hint{bottom:150px;}}
+@media(max-height:500px) and (min-width:651px){
+  #hud-top {top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));gap:8px;}
+  .warrior-card,.matsya-card {max-width:176px;min-width:140px;padding:5px 8px;}
+  .warrior-header {font-size:11px;margin-bottom:4px;line-height:1.2;}
+  .hp-text {font-size:10px;}
+  .bar-track {height:4px;margin-bottom:2px;}.armor-track{height:2px;}.tapas-track{height:3px;}
+  .status-pills {margin-top:4px;gap:5px;}.status-pill{font-size:9px;padding:0 2px;line-height:1.2;}.status-pill svg{width:11px;height:11px;}
+  #hud-center {gap:3px;}.turn-banner{min-height:18px;padding:1px 8px;font-size:9px;}
+  .wind-row {gap:4px;}.icon-btn{position:relative;width:40px;min-width:40px;min-height:40px;height:40px;padding:8px;}
+  .icon-btn::after{content:'';position:absolute;inset:-2px;}.icon-btn svg{width:19px;height:19px;}
+  .wind-pill{padding:3px 5px;font-size:10px;gap:3px;min-height:28px;}.weather-pill{width:26px;min-height:28px;padding:4px;}.weather-pill svg{width:16px;height:16px;}
+  #bottom-controls {bottom:max(6px,env(safe-area-inset-bottom));gap:8px;}
+  #astra-dock,.move-group {padding:4px;gap:4px;background:#101719c2;}
+  .astra-btn {min-width:44px;min-height:44px;padding:3px 5px;}.astra-icon svg{width:21px;height:21px;}.astra-cost{font-size:9px;margin-top:1px;}
+  .move-btn,.shield-btn {width:44px;min-width:44px;height:44px;}.move-meter-wrap{width:16px;}
+  #trigger-hint {bottom:70px;width:40px;height:40px;min-height:40px;right:max(10px,env(safe-area-inset-right));}
+}
+.fullscreen-notice {position:absolute;z-index:28;left:50%;top:80px;transform:translateX(-50%);max-width:min(360px,90%);background:#11191aee;border:1px solid #d8b77d66;border-radius:6px;color:#eedcba;padding:10px 14px;font-size:12px;line-height:1.5;text-align:center;}
 </style>
 </head>
 <body>
@@ -1300,6 +1326,7 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
         <span class="network-status" id="network-status" hidden aria-label="Connection status"></span>
         <span class="weather-pill" id="weather-pill">☀️ Clear</span>
         <button class="icon-btn" id="btn-cam" title="Toggle Full Battlefield View (F)">👁️ Field</button>
+        <button class="icon-btn" id="btn-fullscreen" type="button" title="Enter fullscreen" aria-label="Enter fullscreen"></button>
         <button class="icon-btn" id="btn-sound" title="Toggle Sound (M)">🔊 Sound</button>
         <button class="icon-btn" id="btn-menu" title="Menu / Restart">☰ Menu</button>
       </div>
@@ -1331,6 +1358,7 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
   </div>
 
   <!-- Astra Invocation Toast & Tap-in-Flight Trigger Prompt -->
+  <div id="fullscreen-notice" class="fullscreen-notice" role="status" hidden></div>
   <div id="astra-toast" role="status" aria-live="polite">🔥 AGNI ASTRA INVOKED!</div>
   <button id="trigger-hint" type="button" title="Trigger mid-air ability (Space)" aria-label="Trigger mid-air ability">↯</button>
 
@@ -1479,6 +1507,8 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
       </details>
       <button class="secondary-btn" id="btn-resume" hidden>Resume battle</button>
       <button class="primary-btn" id="btn-start-game">Enter the battlefield →</button>
+      <button class="secondary-btn fullscreen-menu-btn" id="btn-fullscreen-menu" type="button">Play fullscreen</button>
+      <p id="fullscreen-feedback" class="fullscreen-feedback" role="status" hidden></p>
       <button class="effects-btn" id="btn-effects" type="button" aria-pressed="false">Effects: cinematic</button>
       <p class="menu-keyboard" id="keyboard-help"><kbd>A</kbd><kbd>D</kbd> Move &nbsp; <kbd>S</kbd> Shield &nbsp; <kbd>1–6</kbd> Astras<br><kbd>↑</kbd><kbd>↓</kbd> Angle &nbsp; <kbd>[</kbd><kbd>]</kbd> Power &nbsp; <kbd>Enter</kbd> Fire<br><kbd>Space</kbd> Mid-air ability &nbsp; <kbd>Esc</kbd> Cancel / Pause</p>
       </div>
@@ -2418,6 +2448,61 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     if(!force&&direction===lastMoveIntent)return;
     if(sendAction('move',{direction}))lastMoveIntent=direction;
   }
+  let fullscreenTransition=false;
+  let hudMeasuredHeight=0;
+  let dockMeasuredHeight=0;
+  let resizeQueued=false;
+  function gameIsFullscreen() {return !!(document.fullscreenElement||document.webkitFullscreenElement);}
+  function updateFullscreenControls() {
+    const active=gameIsFullscreen(),label=active?'Exit fullscreen':'Enter fullscreen';
+    const button=document.getElementById('btn-fullscreen');
+    button.innerHTML=uiIcon(active?'exitFullscreen':'fullscreen');button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(active));
+    document.getElementById('btn-fullscreen-menu').textContent=active?'Exit fullscreen':'Play fullscreen';
+  }
+  function fullscreenMessage(message='') {
+    const feedback=document.getElementById('fullscreen-feedback');feedback.textContent=message;feedback.hidden=!message;
+    const notice=document.getElementById('fullscreen-notice');notice.textContent=message;notice.hidden=!message;
+    if(message)setTimeout(()=>{if(notice.textContent===message)notice.hidden=true;},5000);
+    document.getElementById('btn-fullscreen').title=message|| (gameIsFullscreen()?'Exit fullscreen':'Enter fullscreen');
+  }
+  async function enterGameFullscreen() {
+    if(gameIsFullscreen())return true;
+    const shell=document.getElementById('game-shell');
+    const enter=shell.requestFullscreen||shell.webkitRequestFullscreen;
+    if(!enter){fullscreenMessage('Fullscreen is unavailable in this browser. Open the game directly or add it to your Home Screen.');return false;}
+    fullscreenTransition=true;
+    try{
+      await enter.call(shell,{navigationUI:'hide'});
+      fullscreenMessage();updateFullscreenControls();
+      try{if(window.screen?.orientation?.lock)await window.screen.orientation.lock('landscape');}catch(_){}
+      scheduleGameResize();return true;
+    }catch(_){fullscreenMessage('Tap the fullscreen icon to try again. Some embedded browsers require opening the game directly.');return false;}
+    finally{setTimeout(()=>{fullscreenTransition=false;},300);}
+  }
+  async function toggleGameFullscreen() {
+    if(!gameIsFullscreen())return enterGameFullscreen();
+    fullscreenTransition=true;
+    try{const exit=document.exitFullscreen||document.webkitExitFullscreen;if(exit)await exit.call(document);return true;}
+    catch(_){return false;}
+    finally{setTimeout(()=>{fullscreenTransition=false;},300);updateFullscreenControls();scheduleGameResize();}
+  }
+  function scheduleGameResize() {
+    if(resizeQueued)return;resizeQueued=true;
+    requestAnimationFrame(()=>{resizeQueued=false;resizeCanvas();});
+  }
+  function battleLayout() {
+    const compact=viewH<=500&&viewW>650,portrait=viewW<=650;
+    const top=Math.max(compact?64:portrait?150:90,hudMeasuredHeight+(compact?6:12));
+    const dock=dockMeasuredHeight|| (portrait?124:compact?54:76);
+    const bottom=dock+(compact?8:12);
+    return {top,bottom,baseline:Math.max(top+50,viewH-bottom-12),compact};
+  }
+  function terrainViewportBounds() {
+    const zoom=Math.max(.05,cam.zoom),halfWidth=viewW/(2*zoom);
+    return {left:Math.floor(Math.min(-300,cam.x-halfWidth-96)/16)*16,
+      right:Math.ceil(Math.max(WORLD_W+300,cam.x+halfWidth+96)/16)*16,
+      bottom:Math.max(WORLD_H+260,cam.y+viewH*.55/zoom+160)};
+  }
   const FIXED_STEP = 1 / 120;
   let simulationRemainder = 0;
   let matchGeneration = 0;
@@ -2690,8 +2775,8 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     if(gameMode==='online')sendP2P({type:'pause',matchId:networkMatchId,paused:false});
     syncDialogs();updateHUD();canvas.focus();
   }
-  window.addEventListener('blur',()=>{ resetInput(); if(gameState!=='menu'&&gameState!=='gameover'&&!paused)openPauseMenu(); });
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ resetInput(); if(gameState!=='menu'&&gameState!=='gameover'&&!paused)openPauseMenu(); } });
+  window.addEventListener('blur',()=>{ if(fullscreenTransition)return;resetInput(); if(gameState!=='menu'&&gameState!=='gameover'&&!paused)openPauseMenu(); });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden&&!fullscreenTransition){ resetInput(); if(gameState!=='menu'&&gameState!=='gameover'&&!paused)openPauseMenu(); } });
   document.getElementById('btn-resume').addEventListener('click',resumeMatch);
   document.getElementById('btn-effects').addEventListener('click',()=>{
     reducedEffects=!reducedEffects;
@@ -2780,7 +2865,9 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
   function uiIcon(name) {
     const paths={
       zoom:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7v7M7 10.5h7"/>',
-      field:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 8h8v8H8z"/>',
+      fullscreen:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
+      exitFullscreen:'<path d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/>',
+      field:'<path d="M3 6h18v12H3zM7 12h10m-7-3-3 3 3 3m4-6 3 3-3 3"/>',
       sound:'<path d="m11 4-5 4H3v8h3l5 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
       muted:'<path d="m11 4-5 4H3v8h3l5 4zM16 9l5 6m0-6-5 6"/>',
       menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -3015,6 +3102,7 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     btnSound.setAttribute('aria-pressed',String(sfx.muted));
     btnCam.innerHTML=uiIcon(overviewMode?'field':'zoom');
     btnCam.title=overviewMode?'View full field (F)':'Focus archer (F)';btnCam.setAttribute('aria-label',btnCam.title);
+    updateFullscreenControls();
     btnMenu.innerHTML=uiIcon('menu');btnMenu.setAttribute('aria-label','Pause / Menu');btnMenu.title='Pause / Menu (Esc)';
     btnMenu.disabled=gameState==='gameover';
     btnCam.disabled=gameState!=='aiming'||gameplayBlocked();
@@ -3540,32 +3628,25 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     return Math.max(lo, Math.min(hi, v));
   }
 
-  function focusCameraOnWarrior(w, instant = false) {
-    // Default duel view frames BOTH chariots AND all mid-field obstacles clearly in one widescreen shot!
-    if (gameMode === 'matsya') {
-      cam.targetX = (w.x + matsya.x) * 0.52;
-      cam.targetY = 545;
-      cam.targetZoom = clamp(Math.min((viewW - 32) / 1040, (viewH - 220) / 485), 0.2, 0.95);
-    } else if (overviewMode) {
-      // Close-up archer zoom when player taps 🔍 Zoom
-      const lookAhead = w.facing * (viewW <= 650 ? Math.min(110,viewW*.25) : 290);
-      cam.targetX = clamp(w.x + lookAhead, viewW * 0.34, WORLD_W - viewW * 0.34);
-      cam.targetY = w.y - 105;
-      cam.targetZoom = clamp(Math.min(viewW / (viewW<=650?750:1180), (viewH-180) / 445), 0.3, 0.98);
+  function focusCameraOnWarrior(w,instant=false) {
+    const layout=battleLayout(),usableHeight=Math.max(70,layout.baseline-layout.top-8);
+    const heightFit=usableHeight/215;
+    let ground=w.y;
+    if(gameMode==='matsya') {
+      cam.targetX=(w.x+matsya.x)*.5;
+      cam.targetZoom=clamp(Math.min((viewW-40)/1040,heightFit,1),.15,1);
+    } else if(overviewMode) {
+      const lookAhead=w.facing*(viewW<=650?Math.min(110,viewW*.25):Math.min(240,viewW*.2));
+      cam.targetX=clamp(w.x+lookAhead,100,WORLD_W-100);
+      cam.targetZoom=clamp(Math.min((viewW-40)/900,heightFit,1.05),.2,1.05);
     } else {
-      // Full-Arena Default: generous breathing room behind BOTH chariots so neither ever clips the screen edge!
-      const p1x = warriors[0] ? warriors[0].x : 320;
-      const p2x = warriors[1] ? warriors[1].x : 1680;
-      const span = Math.max(1860, Math.abs(p2x - p1x) + 640);
-      cam.targetX = (p1x + p2x) * 0.5;
-      cam.targetY = 550;
-      cam.targetZoom = clamp(Math.min((viewW - 32) / span, (viewH - (viewW <= 650 ? 270 : 180)) / 495), 0.12, 0.92);
+      const p1=warriors[0],p2=warriors[1],span=Math.max(1860,Math.abs(p2.x-p1.x)+480);
+      cam.targetX=(p1.x+p2.x)*.5;ground=(p1.y+p2.y)*.5;
+      cam.targetZoom=clamp(Math.min((viewW-32)/span,heightFit,.98),.12,.98);
     }
-    if (instant || reducedEffects) {
-      cam.x = cam.targetX;
-      cam.y = cam.targetY;
-      cam.zoom = cam.targetZoom;
-    }
+    // Position the actual ground above the dock; do not shrink the whole arena to reserve HUD space.
+    cam.targetY=ground-(layout.baseline-viewH*.45)/cam.targetZoom;
+    if(instant||reducedEffects){cam.x=cam.targetX;cam.y=cam.targetY;cam.zoom=cam.targetZoom;}
   }
 
   function spawnFloatingText(x, y, text, color = '#fff0b3', size = 24) {
@@ -5680,6 +5761,7 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
 
   function drawTerrain() {
     const now = performance.now();
+    const bounds=terrainViewportBounds(),groundLeft=bounds.left,groundRight=bounds.right,groundBottom=bounds.bottom;
 
     // 1. Distant Parallax Kurukshetra Battlefield Ridge (adds depth behind the royal chariot road!)
     ctx.save();
@@ -5688,12 +5770,12 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     ridgeGrad.addColorStop(0.55, 'rgba(64, 27, 15, 0.72)');
     ridgeGrad.addColorStop(1, 'rgba(38, 15, 8, 0.85)');
     ctx.beginPath();
-    ctx.moveTo(-260, WORLD_H + 60);
-    for (let x = -260; x <= WORLD_W + 260; x += 28) {
+    ctx.moveTo(groundLeft, groundBottom);
+    for (let x = groundLeft; x <= groundRight; x += 28) {
       const ry = 636 - Math.sin(x * 0.0028 + 0.9) * 34 - Math.cos(x * 0.0062) * 14;
       ctx.lineTo(x, ry);
     }
-    ctx.lineTo(WORLD_W + 260, WORLD_H + 60);
+    ctx.lineTo(groundRight, groundBottom);
     ctx.closePath();
     ctx.fillStyle = ridgeGrad;
     ctx.fill();
@@ -5735,17 +5817,17 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     mistGrad.addColorStop(0.55, 'rgba(255, 152, 68, 0.16)');
     mistGrad.addColorStop(1, 'rgba(255, 120, 48, 0)');
     ctx.fillStyle = mistGrad;
-    ctx.fillRect(-250, 565, WORLD_W + 500, 160);
+    ctx.fillRect(groundLeft, 565, groundRight-groundLeft, 160);
     ctx.restore();
 
     // 3. Build Exact Live Dynamic Terrain Polygon (honors all real-time craters!)
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(-250, WORLD_H + 260);
-    for (let x = -250; x <= WORLD_W + 250; x += 16) {
+    ctx.moveTo(groundLeft, groundBottom);
+    for (let x = groundLeft; x <= groundRight; x += 16) {
       ctx.lineTo(x, getTerrainY(x));
     }
-    ctx.lineTo(WORLD_W + 250, WORLD_H + 260);
+    ctx.lineTo(groundRight, groundBottom);
     ctx.closePath();
 
     // Base rich terracotta gradient fallback
@@ -5763,18 +5845,18 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
       ctx.save();
       ctx.translate(0, 646);
       ctx.fillStyle = roadEarthPattern;
-      ctx.fillRect(-250, -80, WORLD_W + 500, 560);
+      ctx.fillRect(groundLeft,-80,groundRight-groundLeft,groundBottom-566);
       ctx.restore();
     }
 
     // 4. Curved 3D Sunlit Royal Sandstone Chariot Road Deck following exact hill & crater contour!
     ctx.beginPath();
-    for (let x = -250; x <= WORLD_W + 250; x += 16) {
+    for (let x = groundLeft; x <= groundRight; x += 16) {
       const y = getTerrainY(x);
-      if (x === -250) ctx.moveTo(x, y);
+      if (x === groundLeft) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    for (let x = WORLD_W + 250; x >= -250; x -= 16) {
+    for (let x = groundRight; x >= groundLeft; x -= 16) {
       ctx.lineTo(x, getTerrainY(x) + 22);
     }
     ctx.closePath();
@@ -5806,9 +5888,9 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     // Dual worn chariot wheel-track ruts running smoothly down the royal road
     for (const rutOff of [7, 14]) {
       ctx.beginPath();
-      for (let x = -250; x <= WORLD_W + 250; x += 20) {
+      for (let x = groundLeft; x <= groundRight; x += 20) {
         const y = getTerrainY(x) + rutOff;
-        if (x === -250) ctx.moveTo(x, y);
+        if (x === groundLeft) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = rutOff === 7 ? 'rgba(92, 42, 16, 0.38)' : 'rgba(54, 22, 8, 0.46)';
@@ -5818,9 +5900,9 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
 
     // Sandstone curb shadow line separating the road deck from the deep clay strata
     ctx.beginPath();
-    for (let x = -250; x <= WORLD_W + 250; x += 18) {
+    for (let x = groundLeft; x <= groundRight; x += 18) {
       const y = getTerrainY(x) + 22;
-      if (x === -250) ctx.moveTo(x, y);
+      if (x === groundLeft) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = 'rgba(24, 9, 4, 0.68)';
@@ -5833,14 +5915,14 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     botVig.addColorStop(0.6, 'rgba(12, 4, 2, 0.48)');
     botVig.addColorStop(1, 'rgba(8, 3, 1, 0.88)');
     ctx.fillStyle = botVig;
-    ctx.fillRect(-250, 775, WORLD_W + 500, 320);
+    ctx.fillRect(groundLeft,775,groundRight-groundLeft,Math.max(320,groundBottom-775));
     ctx.restore();
 
     // 5. Crisp Golden Sunset Rim-Light along the Royal Chariot Road Crest
     ctx.beginPath();
-    for (let x = -250; x <= WORLD_W + 250; x += 16) {
+    for (let x = groundLeft; x <= groundRight; x += 16) {
       const y = getTerrainY(x);
-      if (x === -250) ctx.moveTo(x, y);
+      if (x === groundLeft) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.strokeStyle = 'rgba(255, 224, 140, 0.85)';
@@ -7728,8 +7810,8 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
       setTimeout(()=>{if(epoch===connectionEpoch&&roomBroker===broker&&!peerCompatible)roomFailure('Room not found or unreachable. Check the code and try again.',epoch,1,code);},25000);
     }catch(error){roomFailure(error.message||'Could not join room.',epoch,1,code);}
   }
-  document.getElementById('btn-p2p-host').addEventListener('click',hostRoom);
-  document.getElementById('btn-p2p-join').addEventListener('click',showJoinRoom);
+  document.getElementById('btn-p2p-host').addEventListener('click',()=>{enterGameFullscreen();return hostRoom();});
+  document.getElementById('btn-p2p-join').addEventListener('click',()=>{enterGameFullscreen();showJoinRoom();});
   document.getElementById('btn-p2p-connect').addEventListener('click',joinRoom);
   p2pRemoteCode.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();joinRoom();}});
   p2pRemoteCode.addEventListener('input',()=>{p2pRemoteCode.value=p2pRemoteCode.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);});
@@ -7766,7 +7848,11 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     });
   });
 
-  document.getElementById('btn-start-game').addEventListener('click', startNewMatch);
+  document.getElementById('btn-start-game').addEventListener('click',()=>{enterGameFullscreen();startNewMatch();});
+  document.getElementById('btn-fullscreen').addEventListener('click',toggleGameFullscreen);
+  document.getElementById('btn-fullscreen-menu').addEventListener('click',toggleGameFullscreen);
+  document.addEventListener('fullscreenchange',()=>{if(!gameIsFullscreen()){try{window.screen?.orientation?.unlock?.();}catch(_){}}updateFullscreenControls();scheduleGameResize();});
+  document.addEventListener('webkitfullscreenchange',()=>{updateFullscreenControls();scheduleGameResize();});
   document.getElementById('btn-rematch').addEventListener('click', () => {
     if (gameMode === 'campaign') {
       const p2Dead = warriors[1].hp <= 0;
@@ -7816,6 +7902,8 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
   function resizeCanvas() {
     resetInput();
     const shell = document.getElementById('game-shell');
+    hudMeasuredHeight=document.getElementById('hud-top').offsetHeight||0;
+    dockMeasuredHeight=document.getElementById('bottom-controls').offsetHeight||0;
     viewW = shell.clientWidth || window.innerWidth;
     viewH = shell.clientHeight || window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -7839,7 +7927,9 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
     rafId = requestAnimationFrame(loop);
   }
 
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize',scheduleGameResize);
+  window.addEventListener('orientationchange',scheduleGameResize);
+  window.visualViewport?.addEventListener('resize',scheduleGameResize);
 
   window.onload = () => {
     initAtmosphere();
@@ -7856,7 +7946,8 @@ kbd { background:#ffffff05; border-color:#ffffff2a; }
         astraToast.style.top=top;
         document.getElementById('trigger-hint').style.top=top;
       };
-      new ResizeObserver(positionNotices).observe(document.getElementById('hud-top'));
+      const layoutObserver=new ResizeObserver(()=>{positionNotices();const h=document.getElementById('hud-top').offsetHeight,d=document.getElementById('bottom-controls').offsetHeight;if(h!==hudMeasuredHeight||d!==dockMeasuredHeight){hudMeasuredHeight=h;dockMeasuredHeight=d;scheduleGameResize();}});
+      layoutObserver.observe(document.getElementById('hud-top'));layoutObserver.observe(document.getElementById('bottom-controls'));
       positionNotices();
     }
     if (rafId) cancelAnimationFrame(rafId);
