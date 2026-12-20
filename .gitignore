@@ -1,0 +1,12 @@
+# Local backups and audit snapshots
+index.original.html
+audit/index.before-*.html
+
+# Generated test reports
+audit/*results.json
+
+# Local editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
