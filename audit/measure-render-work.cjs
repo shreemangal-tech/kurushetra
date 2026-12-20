@@ -1,0 +1,3 @@
+// Counts commands using the DOM/canvas double; not a device FPS benchmark.
+const {environment}=require('./game-audit.cjs');const e=environment();
+console.log(JSON.stringify(e.run(`startNewMatch();render();let measured={clip:0,gradient:0,stroke:0,drawImage:0};const originals={};for(const name of ['clip','createLinearGradient','createRadialGradient','stroke','drawImage']){originals[name]=ctx[name];ctx[name]=(...args)=>{measured[name.includes('Gradient')?'gradient':name]++;return originals[name](...args);};}for(let i=0;i<120;i++)render();for(const name of Object.keys(originals))ctx[name]=originals[name];({frames:120,commands:measured})`)));

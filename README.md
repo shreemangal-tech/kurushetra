@@ -4,7 +4,7 @@ A browser archery game inspired by the Mahabharata, with local duels, AI battles
 
 ## Play
 
-Open index.html in a modern browser. The game and its artwork are contained in that file. Starting a match requests fullscreen on supported browsers. The corner-expand icon beside zoom also enters or exits fullscreen. Landscape gives the battlefield more space.
+Open index.html in a modern browser, keeping the assets directory beside it, or deploy the whole repository to Vercel. Starting a match requests fullscreen on supported browsers. The corner-expand icon beside zoom also enters or exits fullscreen. Landscape gives the battlefield more space. Touch devices start with calm effects; the Effects button can restore cinematic effects.
 
 ## Online rooms
 
@@ -34,8 +34,11 @@ node audit/regression-tests.cjs
 node audit/p2p-tests.cjs
 node audit/short-room-tests.cjs
 node audit/fullscreen-tests.cjs
+node audit/performance-tests.cjs
 ~~~
 
-Current result: 56 game, 25 P2P transport, 18 automatic-room and 8 fullscreen assertions pass (107 total). The room tests use a mocked signaling registry and data connections. Public signaling registration was separately verified; complete device-to-device WebRTC and live visual rendering remain unverified.
+Current result: 56 game, 25 P2P transport, 18 automatic-room, 8 fullscreen and 14 performance assertions pass (121 total). Tests use DOM, canvas and network doubles. Public signaling registration and the deployed mobile layout were separately checked; physical-phone FPS and complete device-to-device WebRTC remain unverified.
 
 See P2P_FIX_REPORT.md for connection details and verification limits.
+
+See PERFORMANCE_REPORT.md for the bottleneck review and rendering changes.
